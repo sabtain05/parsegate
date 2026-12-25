@@ -1,6 +1,6 @@
 export type JsonInput = string | Uint8Array | ArrayBuffer | ArrayBufferView;
 
-export type JsonBouncerErrorCode =
+export type ParseGateErrorCode =
   | "JSON_BYTES_EXCEEDED"
   | "JSON_DEPTH_EXCEEDED"
   | "JSON_KEYS_EXCEEDED"
@@ -23,7 +23,7 @@ export declare const ERROR_CODES: Readonly<{
   UNTERMINATED_STRING: "JSON_UNTERMINATED_STRING";
 }>;
 
-export interface JsonBouncerOptions {
+export interface ParseGateOptions {
   maxDepth?: number;
   maxBytes?: number;
   maxKeys?: number;
@@ -34,7 +34,7 @@ export interface JsonBouncerOptions {
   allowEmpty?: boolean;
 }
 
-export interface SafeJsonParseOptions extends JsonBouncerOptions {
+export interface SafeJsonParseOptions extends ParseGateOptions {
   reviver?: (this: unknown, key: string, value: unknown) => unknown;
 }
 
@@ -47,9 +47,9 @@ export interface JsonScanStats {
 
 export type JsonCheckResult =
   | { ok: true; stats: JsonScanStats }
-  | { ok: false; error: JsonBouncerError };
+  | { ok: false; error: ParseGateError };
 
-export interface JsonBouncer {
+export interface ParseGate {
   assert(input: JsonInput): JsonScanStats;
   check(input: JsonInput): JsonCheckResult;
   parse<T = unknown>(input: JsonInput): T;
@@ -66,9 +66,9 @@ export declare const DEFAULT_OPTIONS: Readonly<{
   allowEmpty: boolean;
 }>;
 
-export declare class JsonBouncerError extends Error {
-  readonly name: "JsonBouncerError";
-  readonly code: JsonBouncerErrorCode;
+export declare class ParseGateError extends Error {
+  readonly name: "ParseGateError";
+  readonly code: ParseGateErrorCode;
   readonly status: 400 | 413;
   readonly statusCode: 400 | 413;
   readonly expose: true;
@@ -76,7 +76,7 @@ export declare class JsonBouncerError extends Error {
   readonly limit?: number;
   readonly key?: string;
   constructor(
-    code: JsonBouncerErrorCode,
+    code: ParseGateErrorCode,
     message: string,
     details?: { offset?: number; limit?: number; key?: string }
   );
@@ -84,12 +84,12 @@ export declare class JsonBouncerError extends Error {
 
 export declare function assertSafeJson(
   input: JsonInput,
-  options?: JsonBouncerOptions
+  options?: ParseGateOptions
 ): JsonScanStats;
 
 export declare function isSafeJson(
   input: JsonInput,
-  options?: JsonBouncerOptions
+  options?: ParseGateOptions
 ): JsonCheckResult;
 
 export declare function safeJsonParse<T = unknown>(
@@ -97,7 +97,7 @@ export declare function safeJsonParse<T = unknown>(
   options?: SafeJsonParseOptions
 ): T;
 
-export declare function createJsonBouncer(options?: SafeJsonParseOptions): JsonBouncer;
+export declare function createParseGate(options?: SafeJsonParseOptions): ParseGate;
 
 export type ExpressVerifyHook = (
   req: unknown,
@@ -106,7 +106,7 @@ export type ExpressVerifyHook = (
   encoding?: string
 ) => void;
 
-export declare function expressJsonGuard(options?: JsonBouncerOptions): ExpressVerifyHook;
+export declare function expressJsonGuard(options?: ParseGateOptions): ExpressVerifyHook;
 
 export type FastifyPreParsingHook = (
   request: { headers?: Record<string, string | string[] | undefined> },
@@ -114,7 +114,7 @@ export type FastifyPreParsingHook = (
   payload: AsyncIterable<Uint8Array | string>
 ) => Promise<AsyncIterable<Uint8Array | string>>;
 
-export declare function fastifyJsonGuard(options?: JsonBouncerOptions): FastifyPreParsingHook;
+export declare function fastifyJsonGuard(options?: ParseGateOptions): FastifyPreParsingHook;
 
 export declare function parseWebRequestJson<T = unknown>(
   request: {

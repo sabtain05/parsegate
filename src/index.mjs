@@ -1,7 +1,7 @@
-export { ERROR_CODES, JsonBouncerError } from "./errors.mjs";
+export { ERROR_CODES, ParseGateError } from "./errors.mjs";
 export {
   assertSafeJson,
-  createJsonBouncer,
+  createParseGate,
   DEFAULT_OPTIONS,
   isSafeJson,
   safeJsonParse,

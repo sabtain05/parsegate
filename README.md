@@ -1,10 +1,14 @@
-# jsonbouncer
+# parsegate
+
+[![npm version](https://img.shields.io/npm/v/parsegate.svg)](https://www.npmjs.com/package/parsegate)
+[![npm downloads](https://img.shields.io/npm/dm/parsegate.svg)](https://www.npmjs.com/package/parsegate)
+[![license](https://img.shields.io/npm/l/parsegate.svg)](https://github.com/sabtain05/parsegate/blob/main/LICENSE)
 
 Zero-dependency, single-pass raw-buffer pre-parse JSON firewall for Node.js, Edge, Bun, and Deno.
 
-`jsonbouncer` scans raw `Buffer`, `Uint8Array`, `ArrayBuffer`, or `string` payloads in a single `O(n)` pass and rejects hostile JSON **before native `JSON.parse()` is ever called**—preserving full native V8 parsing speed for legitimate traffic while stopping deep-nesting memory corruption/DoS bombs, key flooding, array-expansion bombs, and prototype-pollution keys at the boundary.
+`parsegate` scans raw `Buffer`, `Uint8Array`, `ArrayBuffer`, or `string` payloads in a single `O(n)` pass and rejects hostile JSON **before native `JSON.parse()` is ever called**—preserving full native V8 parsing speed for legitimate traffic while stopping deep-nesting memory corruption/DoS bombs, key flooding, array-expansion bombs, and prototype-pollution keys at the boundary.
 
-## Why jsonbouncer?
+## Why parsegate?
 
 - **`try/catch` cannot stop pre-throw engine bugs**: Malformed deeply nested payloads can trigger native V8 heap/stack issues before `JSON.parse()` throws a `SyntaxError`.
 - **Body parsers only cap total bytes**: `express.json({ limit: "100kb" })` lets a 2 KB payload of `[[[[...` (2,000+ levels deep) pass straight to V8.
@@ -14,7 +18,7 @@ Zero-dependency, single-pass raw-buffer pre-parse JSON firewall for Node.js, Edg
 ## Install
 
 ```bash
-npm install jsonbouncer
+npm install parsegate
 ```
 
 ## Quick Start
@@ -23,7 +27,7 @@ npm install jsonbouncer
 
 ```ts
 import express from "express";
-import { expressJsonGuard } from "jsonbouncer";
+import { expressJsonGuard } from "parsegate";
 
 const app = express();
 
@@ -40,13 +44,13 @@ app.use(
 );
 ```
 
-When a payload violates a guard, `expressJsonGuard` throws a `JsonBouncerError` with `status` (`400` or `413`), `statusCode`, `expose: true`, `code`, and exact byte `offset`—aborting before `JSON.parse()` runs.
+When a payload violates a guard, `expressJsonGuard` throws a `ParseGateError` with `status` (`400` or `413`), `statusCode`, `expose: true`, `code`, and exact byte `offset`—aborting before `JSON.parse()` runs.
 
 ### Fastify (`preParsing` hook)
 
 ```ts
 import Fastify from "fastify";
-import { fastifyJsonGuard } from "jsonbouncer";
+import { fastifyJsonGuard } from "parsegate";
 
 const fastify = Fastify();
 
@@ -64,7 +68,7 @@ fastify.addHook(
 ### Web Standard `Request` (Hono, Next.js, Cloudflare Workers, Bun, Deno)
 
 ```ts
-import { parseWebRequestJson } from "jsonbouncer";
+import { parseWebRequestJson } from "parsegate";
 
 export async function POST(request: Request) {
   const data = await parseWebRequestJson(request, {
@@ -86,8 +90,8 @@ import {
   assertSafeJson,
   isSafeJson,
   safeJsonParse,
-  createJsonBouncer,
-} from "jsonbouncer";
+  createParseGate,
+} from "parsegate";
 
 const stats = assertSafeJson(rawBuffer, { maxDepth: 32, maxBytes: 100_000 });
 
@@ -98,7 +102,7 @@ if (!result.ok) {
 
 const parsed = safeJsonParse(rawBuffer, { maxDepth: 32, maxBytes: 100_000 });
 
-const bouncer = createJsonBouncer({ maxDepth: 24, maxKeys: 500 });
+const bouncer = createParseGate({ maxDepth: 24, maxKeys: 500 });
 const item = bouncer.parse(rawBuffer);
 ```
 
@@ -114,11 +118,11 @@ const item = bouncer.parse(rawBuffer);
 | `blockProtoKeys` | `boolean` | `true` | Blocks `__proto__`, `constructor`, and `prototype` object keys (including `\uXXXX` escaped forms). |
 | `forbiddenKeys` | `readonly string[]` | `undefined` | Additional custom property key names to reject pre-parse. |
 | `allowEmpty` | `boolean` | `false` | Permits empty / whitespace-only inputs in `assertSafeJson` (defaults to `true` in Express and Fastify guards). |
-| `reviver` | `Function` | `undefined` | Optional `JSON.parse` reviver function (used by `safeJsonParse` and `createJsonBouncer().parse`). |
+| `reviver` | `Function` | `undefined` | Optional `JSON.parse` reviver function (used by `safeJsonParse` and `createParseGate().parse`). |
 
 ## Error Codes
 
-All rejections throw `JsonBouncerError` with `code`, `status`, `statusCode`, `expose: true`, `offset`, and optional `limit` / `key`:
+All rejections throw `ParseGateError` with `code`, `status`, `statusCode`, `expose: true`, `offset`, and optional `limit` / `key`:
 
 | Code | HTTP Status | Trigger |
 | --- | --- | --- |
@@ -141,8 +145,4 @@ npm run demo
 
 ## License
 
-MIT
-
----
-
-<strong>A Sabtain Ali Production</strong>
+MIT © [Sabtain Ali](https://github.com/sabtain05)

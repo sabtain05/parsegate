@@ -1,5 +1,5 @@
 {
-  "name": "jsonbouncer",
+  "name": "parsegate",
   "version": "1.0.0",
   "description": "Zero-dependency, single-pass raw-buffer pre-parse JSON firewall that blocks deep-nesting DoS, memory-corruption bombs, key flooding, and prototype pollution before native JSON.parse() runs.",
   "keywords": [
@@ -17,13 +17,13 @@
     "pre-parse",
     "zero-dependency"
   ],
-  "homepage": "https://github.com/sabtain05/jsonbouncer#readme",
+  "homepage": "https://github.com/sabtain05/parsegate#readme",
   "bugs": {
-    "url": "https://github.com/sabtain05/jsonbouncer/issues"
+    "url": "https://github.com/sabtain05/parsegate/issues"
   },
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/sabtain05/jsonbouncer.git"
+    "url": "git+https://github.com/sabtain05/parsegate.git"
   },
   "license": "MIT",
   "author": "Sabtain Ali",
@@ -56,6 +56,7 @@
   "scripts": {
     "build": "node scripts/build.mjs",
     "test": "node scripts/build.mjs && node --test test/scanner.test.mjs && node test/cjs.test.cjs",
-    "demo": "node scripts/build.mjs && node demo/demo.mjs"
+    "demo": "node scripts/build.mjs && node demo/demo.mjs",
+    "prepublishOnly": "npm test"
   }
 }

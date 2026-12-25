@@ -24,12 +24,12 @@ const coreBody = [errorsSrc, scannerSrc, adaptersSrc].join("\n\n");
 
 const esmExports = `export {
   ERROR_CODES,
-  JsonBouncerError,
+  ParseGateError,
   DEFAULT_OPTIONS,
   assertSafeJson,
   isSafeJson,
   safeJsonParse,
-  createJsonBouncer,
+  createParseGate,
   expressJsonGuard,
   fastifyJsonGuard,
   parseWebRequestJson,
@@ -37,12 +37,12 @@ const esmExports = `export {
 
 const cjsExports = `module.exports = {
   ERROR_CODES,
-  JsonBouncerError,
+  ParseGateError,
   DEFAULT_OPTIONS,
   assertSafeJson,
   isSafeJson,
   safeJsonParse,
-  createJsonBouncer,
+  createParseGate,
   expressJsonGuard,
   fastifyJsonGuard,
   parseWebRequestJson,

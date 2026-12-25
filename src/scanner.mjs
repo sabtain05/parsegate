@@ -1,4 +1,4 @@
-import { ERROR_CODES, JsonBouncerError } from "./errors.mjs";
+import { ERROR_CODES, ParseGateError } from "./errors.mjs";
 
 const PROTO_KEYS = Object.freeze(["__proto__", "constructor", "prototype"]);
 
@@ -55,7 +55,7 @@ function unescapeJsonKey(raw) {
 
 function assertNonNegNumber(value, name) {
   if (typeof value !== "number" || value < 0 || Number.isNaN(value)) {
-    throw new JsonBouncerError(ERROR_CODES.INVALID_INPUT, `Invalid ${name} option`);
+    throw new ParseGateError(ERROR_CODES.INVALID_INPUT, `Invalid ${name} option`);
   }
   return value;
 }
@@ -171,7 +171,7 @@ function scanInput(input, isString, compiled) {
   let byteCount;
   if (isString) {
     if (len > compiled.maxBytes) {
-      throw new JsonBouncerError(
+      throw new ParseGateError(
         ERROR_CODES.BYTES_EXCEEDED,
         `JSON payload exceeds maxBytes limit of ${compiled.maxBytes}`,
         { offset: compiled.maxBytes, limit: compiled.maxBytes }
@@ -183,7 +183,7 @@ function scanInput(input, isString, compiled) {
   }
 
   if (byteCount > compiled.maxBytes) {
-    throw new JsonBouncerError(
+    throw new ParseGateError(
       ERROR_CODES.BYTES_EXCEEDED,
       `JSON payload exceeds maxBytes limit of ${compiled.maxBytes}`,
       { offset: compiled.maxBytes, limit: compiled.maxBytes }
@@ -236,7 +236,7 @@ function scanInput(input, isString, compiled) {
       stateStack[depth] = 1;
       arrayCountStack[depth] = 1;
       if (1 > compiled.maxArrayLength) {
-        throw new JsonBouncerError(
+        throw new ParseGateError(
           ERROR_CODES.ARRAY_LENGTH_EXCEEDED,
           `JSON array length exceeds maxArrayLength limit of ${compiled.maxArrayLength}`,
           { offset: i, limit: compiled.maxArrayLength }
@@ -263,7 +263,7 @@ function scanInput(input, isString, compiled) {
       }
 
       if (i >= len || (isString ? input.charCodeAt(i) : input[i]) !== 0x22) {
-        throw new JsonBouncerError(
+        throw new ParseGateError(
           ERROR_CODES.UNTERMINATED_STRING,
           "Unterminated JSON string literal",
           { offset: contentStart - 1 }
@@ -272,7 +272,7 @@ function scanInput(input, isString, compiled) {
 
       const strLen = i - contentStart;
       if (strLen > compiled.maxStringLength) {
-        throw new JsonBouncerError(
+        throw new ParseGateError(
           ERROR_CODES.STRING_LENGTH_EXCEEDED,
           `JSON string length exceeds maxStringLength limit of ${compiled.maxStringLength}`,
           { offset: contentStart - 1, limit: compiled.maxStringLength }
@@ -282,7 +282,7 @@ function scanInput(input, isString, compiled) {
       if (isObjectKey) {
         totalKeys += 1;
         if (totalKeys > compiled.maxKeys) {
-          throw new JsonBouncerError(
+          throw new ParseGateError(
             ERROR_CODES.KEYS_EXCEEDED,
             `JSON object key count exceeds maxKeys limit of ${compiled.maxKeys}`,
             { offset: contentStart - 1, limit: compiled.maxKeys }
@@ -297,7 +297,7 @@ function scanInput(input, isString, compiled) {
           compiled.matchers
         );
         if (forbidden !== null) {
-          throw new JsonBouncerError(
+          throw new ParseGateError(
             ERROR_CODES.FORBIDDEN_KEY,
             `Forbidden JSON property key "${forbidden}" rejected before parse`,
             { offset: contentStart - 1, key: forbidden }
@@ -313,7 +313,7 @@ function scanInput(input, isString, compiled) {
     if (b === 0x7b || b === 0x5b) {
       depth += 1;
       if (depth > compiled.maxDepth) {
-        throw new JsonBouncerError(
+        throw new ParseGateError(
           ERROR_CODES.DEPTH_EXCEEDED,
           `JSON nesting depth exceeds maxDepth limit of ${compiled.maxDepth}`,
           { offset: i, limit: compiled.maxDepth }
@@ -332,7 +332,7 @@ function scanInput(input, isString, compiled) {
     if (b === 0x7d || b === 0x5d) {
       const expected = b === 0x7d ? 1 : 2;
       if (depth === 0 || containerStack[depth] !== expected) {
-        throw new JsonBouncerError(
+        throw new ParseGateError(
           ERROR_CODES.UNBALANCED_STRUCTURE,
           `Unexpected closing delimiter at offset ${i}`,
           { offset: i }
@@ -357,7 +357,7 @@ function scanInput(input, isString, compiled) {
           const nextCount = arrayCountStack[depth] + 1;
           arrayCountStack[depth] = nextCount;
           if (nextCount > compiled.maxArrayLength) {
-            throw new JsonBouncerError(
+            throw new ParseGateError(
               ERROR_CODES.ARRAY_LENGTH_EXCEEDED,
               `JSON array length exceeds maxArrayLength limit of ${compiled.maxArrayLength}`,
               { offset: i, limit: compiled.maxArrayLength }
@@ -374,7 +374,7 @@ function scanInput(input, isString, compiled) {
   }
 
   if (depth !== 0) {
-    throw new JsonBouncerError(
+    throw new ParseGateError(
       ERROR_CODES.UNBALANCED_STRUCTURE,
       "Unbalanced JSON structure: unclosed container at end of input",
       { offset: len }
@@ -382,7 +382,7 @@ function scanInput(input, isString, compiled) {
   }
 
   if (!sawToken && !compiled.allowEmpty) {
-    throw new JsonBouncerError(ERROR_CODES.INVALID_INPUT, "Empty JSON payload", { offset: 0 });
+    throw new ParseGateError(ERROR_CODES.INVALID_INPUT, "Empty JSON payload", { offset: 0 });
   }
 
   return {
@@ -410,7 +410,7 @@ export function assertCompiledJson(input, compiled) {
   if (bytes !== null) {
     return scanInput(bytes, false, compiled);
   }
-  throw new JsonBouncerError(
+  throw new ParseGateError(
     ERROR_CODES.INVALID_INPUT,
     "Input must be a Buffer, Uint8Array, ArrayBuffer, ArrayBufferView, or string"
   );
@@ -424,7 +424,7 @@ export function isSafeJson(input, options) {
   try {
     return { ok: true, stats: assertSafeJson(input, options) };
   } catch (error) {
-    if (error instanceof JsonBouncerError) return { ok: false, error };
+    if (error instanceof ParseGateError) return { ok: false, error };
     throw error;
   }
 }
@@ -440,13 +440,13 @@ export function safeJsonParse(input, options) {
     scanInput(bytes, false, compiled);
     return JSON.parse(textDecoder.decode(bytes), compiled.reviver);
   }
-  throw new JsonBouncerError(
+  throw new ParseGateError(
     ERROR_CODES.INVALID_INPUT,
     "Input must be a Buffer, Uint8Array, ArrayBuffer, ArrayBufferView, or string"
   );
 }
 
-export function createJsonBouncer(options) {
+export function createParseGate(options) {
   const compiled = compileOptions(options);
   return {
     assert(input) {
@@ -456,7 +456,7 @@ export function createJsonBouncer(options) {
       try {
         return { ok: true, stats: assertCompiledJson(input, compiled) };
       } catch (error) {
-        if (error instanceof JsonBouncerError) return { ok: false, error };
+        if (error instanceof ParseGateError) return { ok: false, error };
         throw error;
       }
     },
@@ -470,7 +470,7 @@ export function createJsonBouncer(options) {
         scanInput(bytes, false, compiled);
         return JSON.parse(textDecoder.decode(bytes), compiled.reviver);
       }
-      throw new JsonBouncerError(
+      throw new ParseGateError(
         ERROR_CODES.INVALID_INPUT,
         "Input must be a Buffer, Uint8Array, ArrayBuffer, ArrayBufferView, or string"
       );

@@ -3,13 +3,13 @@ import assert from "node:assert/strict";
 import { Readable } from "node:stream";
 import {
   assertSafeJson,
-  createJsonBouncer,
+  createParseGate,
   DEFAULT_OPTIONS,
   ERROR_CODES,
   expressJsonGuard,
   fastifyJsonGuard,
   isSafeJson,
-  JsonBouncerError,
+  ParseGateError,
   parseWebRequestJson,
   safeJsonParse,
 } from "../dist/index.mjs";
@@ -44,7 +44,7 @@ test("fails fast on deep nesting bombs at exact byte offset 32", () => {
   assert.throws(
     () => assertSafeJson(bomb, { maxDepth: 32 }),
     (err) => {
-      assert.ok(err instanceof JsonBouncerError);
+      assert.ok(err instanceof ParseGateError);
       assert.equal(err.code, ERROR_CODES.DEPTH_EXCEEDED);
       assert.equal(err.status, 400);
       assert.equal(err.statusCode, 400);
@@ -57,7 +57,7 @@ test("fails fast on deep nesting bombs at exact byte offset 32", () => {
 
   assert.throws(
     () => safeJsonParse("{".repeat(200), { maxDepth: 16 }),
-    (err) => err instanceof JsonBouncerError && err.code === ERROR_CODES.DEPTH_EXCEEDED && err.offset === 16
+    (err) => err instanceof ParseGateError && err.code === ERROR_CODES.DEPTH_EXCEEDED && err.offset === 16
   );
 });
 
@@ -85,7 +85,7 @@ test("blocks __proto__, constructor, prototype, and custom forbiddenKeys", () =>
     assert.throws(
       () => assertSafeJson(raw),
       (err) =>
-        err instanceof JsonBouncerError &&
+        err instanceof ParseGateError &&
         err.code === ERROR_CODES.FORBIDDEN_KEY &&
         err.key === key &&
         err.status === 400
@@ -95,7 +95,7 @@ test("blocks __proto__, constructor, prototype, and custom forbiddenKeys", () =>
   const custom = Buffer.from('{"ok": true, "secretInternal": 123}', "utf8");
   assert.throws(
     () => assertSafeJson(custom, { forbiddenKeys: ["secretInternal"] }),
-    (err) => err instanceof JsonBouncerError && err.code === ERROR_CODES.FORBIDDEN_KEY && err.key === "secretInternal"
+    (err) => err instanceof ParseGateError && err.code === ERROR_CODES.FORBIDDEN_KEY && err.key === "secretInternal"
   );
 
   const allowed = safeJsonParse('{"constructor": "ok"}', { blockProtoKeys: false });
@@ -121,11 +121,11 @@ test("blocks unicode-escaped prototype pollution bypasses without calling JSON.p
     for (const payload of bypasses) {
       assert.throws(
         () => assertSafeJson(Buffer.from(payload, "utf8")),
-        (err) => err instanceof JsonBouncerError && err.code === ERROR_CODES.FORBIDDEN_KEY
+        (err) => err instanceof ParseGateError && err.code === ERROR_CODES.FORBIDDEN_KEY
       );
       assert.throws(
         () => assertSafeJson(payload),
-        (err) => err instanceof JsonBouncerError && err.code === ERROR_CODES.FORBIDDEN_KEY
+        (err) => err instanceof ParseGateError && err.code === ERROR_CODES.FORBIDDEN_KEY
       );
     }
     assert.equal(parseCalled, false);
@@ -143,7 +143,7 @@ test("enforces maxKeys across nested objects", () => {
 
   assert.throws(
     () => assertSafeJson(raw, { maxKeys: 10 }),
-    (err) => err instanceof JsonBouncerError && err.code === ERROR_CODES.KEYS_EXCEEDED && err.limit === 10
+    (err) => err instanceof ParseGateError && err.code === ERROR_CODES.KEYS_EXCEEDED && err.limit === 10
   );
 
   const stats = assertSafeJson(raw, { maxKeys: 15 });
@@ -159,7 +159,7 @@ test("enforces maxArrayLength per array without leaking counts between siblings"
   assert.throws(
     () => assertSafeJson(tooLong, { maxArrayLength: 3 }),
     (err) =>
-      err instanceof JsonBouncerError &&
+      err instanceof ParseGateError &&
       err.code === ERROR_CODES.ARRAY_LENGTH_EXCEEDED &&
       err.limit === 3
   );
@@ -169,13 +169,13 @@ test("enforces maxBytes with HTTP 413 status for both Buffer and multibyte UTF-8
   const buf = Buffer.from('{"a":"1234567890"}', "utf8");
   assert.throws(
     () => assertSafeJson(buf, { maxBytes: 10 }),
-    (err) => err instanceof JsonBouncerError && err.code === ERROR_CODES.BYTES_EXCEEDED && err.status === 413
+    (err) => err instanceof ParseGateError && err.code === ERROR_CODES.BYTES_EXCEEDED && err.status === 413
   );
 
   const emojiJson = '{"e":"🔥🔥🔥🔥"}';
   assert.throws(
     () => assertSafeJson(emojiJson, { maxBytes: 20 }),
-    (err) => err instanceof JsonBouncerError && err.code === ERROR_CODES.BYTES_EXCEEDED && err.status === 413
+    (err) => err instanceof ParseGateError && err.code === ERROR_CODES.BYTES_EXCEEDED && err.status === 413
   );
 });
 
@@ -184,7 +184,7 @@ test("enforces maxStringLength on both keys and values", () => {
   assert.throws(
     () => assertSafeJson(raw, { maxStringLength: 10 }),
     (err) =>
-      err instanceof JsonBouncerError &&
+      err instanceof ParseGateError &&
       err.code === ERROR_CODES.STRING_LENGTH_EXCEEDED &&
       err.limit === 10
   );
@@ -193,19 +193,19 @@ test("enforces maxStringLength on both keys and values", () => {
 test("rejects unbalanced structures and unterminated strings pre-parse", () => {
   assert.throws(
     () => assertSafeJson(Buffer.from('{"a": [1, 2}', "utf8")),
-    (err) => err instanceof JsonBouncerError && err.code === ERROR_CODES.UNBALANCED_STRUCTURE
+    (err) => err instanceof ParseGateError && err.code === ERROR_CODES.UNBALANCED_STRUCTURE
   );
   assert.throws(
     () => assertSafeJson(Buffer.from('{"a": 1', "utf8")),
-    (err) => err instanceof JsonBouncerError && err.code === ERROR_CODES.UNBALANCED_STRUCTURE
+    (err) => err instanceof ParseGateError && err.code === ERROR_CODES.UNBALANCED_STRUCTURE
   );
   assert.throws(
     () => assertSafeJson(Buffer.from('{"a": "unterminated', "utf8")),
-    (err) => err instanceof JsonBouncerError && err.code === ERROR_CODES.UNTERMINATED_STRING
+    (err) => err instanceof ParseGateError && err.code === ERROR_CODES.UNTERMINATED_STRING
   );
   assert.throws(
     () => assertSafeJson(Buffer.from('{"a": "trailing\\', "utf8")),
-    (err) => err instanceof JsonBouncerError && err.code === ERROR_CODES.UNTERMINATED_STRING
+    (err) => err instanceof ParseGateError && err.code === ERROR_CODES.UNTERMINATED_STRING
   );
 });
 
@@ -227,8 +227,8 @@ test("isSafeJson returns structured ok/error result without throwing", () => {
   assert.equal(bad.error.code, ERROR_CODES.DEPTH_EXCEEDED);
 });
 
-test("createJsonBouncer pre-compiles options for reuse", () => {
-  const bouncer = createJsonBouncer({ maxDepth: 4, maxKeys: 5, forbiddenKeys: ["evil"] });
+test("createParseGate pre-compiles options for reuse", () => {
+  const bouncer = createParseGate({ maxDepth: 4, maxKeys: 5, forbiddenKeys: ["evil"] });
   assert.deepEqual(bouncer.parse(Buffer.from('{"a":{"b":1}}')), { a: { b: 1 } });
   const check = bouncer.check('{"evil":1}');
   assert.equal(check.ok, false);
@@ -243,7 +243,7 @@ test("expressJsonGuard integrates as a body-parser verify hook", () => {
 
   assert.throws(
     () => verify({}, {}, Buffer.from("[".repeat(50), "utf8"), "utf8"),
-    (err) => err instanceof JsonBouncerError && err.code === ERROR_CODES.DEPTH_EXCEEDED && err.offset === 8
+    (err) => err instanceof ParseGateError && err.code === ERROR_CODES.DEPTH_EXCEEDED && err.offset === 8
   );
 });
 
@@ -269,7 +269,7 @@ test("fastifyJsonGuard inspects JSON streams and bypasses non-JSON content types
   const bombStream = Readable.from([Buffer.from("[[[[[1]]]]]".repeat(1))]);
   await assert.rejects(
     () => hook({ headers: { "content-type": "application/json" } }, {}, bombStream),
-    (err) => err instanceof JsonBouncerError && err.code === ERROR_CODES.DEPTH_EXCEEDED
+    (err) => err instanceof ParseGateError && err.code === ERROR_CODES.DEPTH_EXCEEDED
   );
 });
 
@@ -289,7 +289,7 @@ test("parseWebRequestJson streams Web Standard Request and cancels on maxBytes o
   });
   await assert.rejects(
     () => parseWebRequestJson(bigReq, { maxBytes: 64 }),
-    (err) => err instanceof JsonBouncerError && err.code === ERROR_CODES.BYTES_EXCEEDED && err.status === 413
+    (err) => err instanceof ParseGateError && err.code === ERROR_CODES.BYTES_EXCEEDED && err.status === 413
   );
 });
 
@@ -300,10 +300,10 @@ test("validates options and default constants", () => {
 
   assert.throws(
     () => assertSafeJson("{}", { maxDepth: -1 }),
-    (err) => err instanceof JsonBouncerError && err.code === ERROR_CODES.INVALID_INPUT
+    (err) => err instanceof ParseGateError && err.code === ERROR_CODES.INVALID_INPUT
   );
   assert.throws(
     () => assertSafeJson(12345),
-    (err) => err instanceof JsonBouncerError && err.code === ERROR_CODES.INVALID_INPUT
+    (err) => err instanceof ParseGateError && err.code === ERROR_CODES.INVALID_INPUT
   );
 });

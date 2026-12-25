@@ -1,4 +1,4 @@
-import { ERROR_CODES, JsonBouncerError } from "./errors.mjs";
+import { ERROR_CODES, ParseGateError } from "./errors.mjs";
 import { assertCompiledJson, compileOptions, DEFAULT_OPTIONS, safeJsonParse } from "./scanner.mjs";
 
 const adapterTextEncoder = new TextEncoder();
@@ -53,7 +53,7 @@ export function fastifyJsonGuard(options) {
             : new Uint8Array(rawChunk);
       totalBytes += chunk.byteLength;
       if (totalBytes > maxBytes) {
-        throw new JsonBouncerError(
+        throw new ParseGateError(
           ERROR_CODES.BYTES_EXCEEDED,
           `JSON payload exceeds maxBytes limit of ${maxBytes}`,
           { offset: maxBytes, limit: maxBytes }
@@ -74,7 +74,7 @@ export function fastifyJsonGuard(options) {
 
 export async function parseWebRequestJson(request, options) {
   if (!request || typeof request !== "object") {
-    throw new JsonBouncerError(
+    throw new ParseGateError(
       ERROR_CODES.INVALID_INPUT,
       "Expected a Web Standard Request object"
     );
@@ -98,7 +98,7 @@ export async function parseWebRequestJson(request, options) {
           totalBytes += value.byteLength;
           if (totalBytes > maxBytes) {
             await reader.cancel();
-            throw new JsonBouncerError(
+            throw new ParseGateError(
               ERROR_CODES.BYTES_EXCEEDED,
               `JSON payload exceeds maxBytes limit of ${maxBytes}`,
               { offset: maxBytes, limit: maxBytes }
@@ -120,7 +120,7 @@ export async function parseWebRequestJson(request, options) {
     return safeJsonParse(buffer, options);
   }
 
-  throw new JsonBouncerError(
+  throw new ParseGateError(
     ERROR_CODES.INVALID_INPUT,
     "Request object must provide a readable body or arrayBuffer()"
   );

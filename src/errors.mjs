@@ -10,10 +10,10 @@ export const ERROR_CODES = Object.freeze({
   UNTERMINATED_STRING: "JSON_UNTERMINATED_STRING",
 });
 
-export class JsonBouncerError extends Error {
+export class ParseGateError extends Error {
   constructor(code, message, details = {}) {
     super(message);
-    this.name = "JsonBouncerError";
+    this.name = "ParseGateError";
     this.code = code;
     this.status = code === ERROR_CODES.BYTES_EXCEEDED ? 413 : 400;
     this.statusCode = this.status;
@@ -26,7 +26,7 @@ export class JsonBouncerError extends Error {
       this.key = details.key;
     }
     if (Error.captureStackTrace) {
-      Error.captureStackTrace(this, JsonBouncerError);
+      Error.captureStackTrace(this, ParseGateError);
     }
   }
 }
