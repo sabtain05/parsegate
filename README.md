@@ -1,9 +1,5 @@
 # jsonbouncer
 
-[![npm version](https://img.shields.io/npm/v/jsonbouncer.svg)](https://www.npmjs.com/package/jsonbouncer)
-[![npm downloads](https://img.shields.io/npm/dm/jsonbouncer.svg)](https://www.npmjs.com/package/jsonbouncer)
-[![license](https://img.shields.io/npm/l/jsonbouncer.svg)](https://github.com/sabtain05/jsonbouncer/blob/main/LICENSE)
-
 Zero-dependency, single-pass raw-buffer pre-parse JSON firewall for Node.js, Edge, Bun, and Deno.
 
 `jsonbouncer` scans raw `Buffer`, `Uint8Array`, `ArrayBuffer`, or `string` payloads in a single `O(n)` pass and rejects hostile JSON **before native `JSON.parse()` is ever called**—preserving full native V8 parsing speed for legitimate traffic while stopping deep-nesting memory corruption/DoS bombs, key flooding, array-expansion bombs, and prototype-pollution keys at the boundary.
