@@ -1,9 +1,5 @@
 # parsegate
 
-[![npm version](https://img.shields.io/npm/v/parsegate.svg)](https://www.npmjs.com/package/parsegate)
-[![npm downloads](https://img.shields.io/npm/dm/parsegate.svg)](https://www.npmjs.com/package/parsegate)
-[![license](https://img.shields.io/npm/l/parsegate.svg)](https://github.com/sabtain05/parsegate/blob/main/LICENSE)
-
 Zero-dependency, single-pass raw-buffer pre-parse JSON firewall for Node.js, Edge, Bun, and Deno.
 
 `parsegate` scans raw `Buffer`, `Uint8Array`, `ArrayBuffer`, or `string` payloads in a single `O(n)` pass and rejects hostile JSON **before native `JSON.parse()` is ever called**—preserving full native V8 parsing speed for legitimate traffic while stopping deep-nesting memory corruption/DoS bombs, key flooding, array-expansion bombs, and prototype-pollution keys at the boundary.
