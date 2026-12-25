@@ -56,7 +56,6 @@
   "scripts": {
     "build": "node scripts/build.mjs",
     "test": "node scripts/build.mjs && node --test test/scanner.test.mjs && node test/cjs.test.cjs",
-    "demo": "node scripts/build.mjs && node demo/demo.mjs",
-    "prepublishOnly": "npm test"
+    "demo": "node scripts/build.mjs && node demo/demo.mjs"
   }
 }
